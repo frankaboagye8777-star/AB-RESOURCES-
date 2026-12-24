@@ -1,4 +1,5 @@
 import { RotateCcw, Search } from 'lucide-react';
+import { GoldRule, Reveal, StaggerGroup, StaggerItem } from '../components/MotionPrimitives';
 import { PropertyCard } from '../components/PropertyCard';
 import { PRICE_RANGES } from '../lib/constants';
 import type { PropertyListing, PropertySearchFilter, SiteSettings } from '../lib/types';
@@ -64,13 +65,22 @@ export function PropertiesPage({
     <div>
       <section className="bg-[#061B55] text-white py-16">
         <div className="max-w-[1200px] mx-auto px-5 sm:px-8">
-          <p className="text-xs font-semibold text-[#F5B900]">Property Marketplace</p>
-          <h1 className="mt-2 text-3xl sm:text-5xl font-extrabold tracking-tight">
-            Available Properties &amp; Land
-          </h1>
-          <p className="mt-4 text-base text-slate-200 leading-relaxed max-w-2xl">
-            Browse land parcels, residential homes, and commercial spaces. Filter by category, transaction type, price range in Ghana Cedis (GH₵), location, or availability.
-          </p>
+          <Reveal immediate delay={0.04} y={12}>
+            <p className="text-xs font-semibold text-[#F5B900] flex items-center gap-2.5">
+              <GoldRule immediate />
+              <span>Property Marketplace</span>
+            </p>
+          </Reveal>
+          <Reveal immediate delay={0.12} y={18}>
+            <h1 className="mt-2 text-3xl sm:text-5xl font-extrabold tracking-tight">
+              Available Properties &amp; Land
+            </h1>
+          </Reveal>
+          <Reveal immediate delay={0.2} y={14}>
+            <p className="mt-4 text-base text-slate-200 leading-relaxed max-w-2xl">
+              Browse land parcels, residential homes, and commercial spaces. Filter by category, transaction type, price range in Ghana Cedis (GH₵), location, or availability.
+            </p>
+          </Reveal>
         </div>
       </section>
 
@@ -229,17 +239,18 @@ export function PropertiesPage({
             </button>
           </div>
         ) : (
-          <div className="mt-8 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <StaggerGroup className="mt-8 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" stagger={0.06}>
             {filtered.map((property) => (
-              <PropertyCard
-                key={property.id}
-                property={property}
-                whatsappNumber={settings.whatsappNumber}
-                onView={onViewProperty}
-                onEnquire={onEnquireProperty}
-              />
+              <StaggerItem key={property.id} className="h-full">
+                <PropertyCard
+                  property={property}
+                  whatsappNumber={settings.whatsappNumber}
+                  onView={onViewProperty}
+                  onEnquire={onEnquireProperty}
+                />
+              </StaggerItem>
             ))}
-          </div>
+          </StaggerGroup>
         )}
       </section>
     </div>

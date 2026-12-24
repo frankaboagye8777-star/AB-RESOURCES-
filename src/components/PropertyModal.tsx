@@ -1,7 +1,9 @@
+import { AnimatePresence, motion } from 'framer-motion';
 import { Bath, BedDouble, MapPin, Maximize2, MessageCircle, X } from 'lucide-react';
 import { useEffect } from 'react';
 import { buildWhatsAppUrl, formatGhs } from '../lib/constants';
 import type { PropertyListing } from '../lib/types';
+import { EASE_ARCHITECTURAL } from './MotionPrimitives';
 import { SafeImage } from './SafeImage';
 
 interface PropertyModalProps {
@@ -26,26 +28,38 @@ export function PropertyModal({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [property, onClose]);
 
-  if (!property) return null;
-
-  const whatsappMessage = property.isSample
-    ? `Hello AB RESOURCES, I saw the sample listing "${property.title}" and would like to discuss verified properties matching my needs.`
-    : `Hello AB RESOURCES, I would like to request details and arrange an inspection for "${property.title}" in ${property.location} (${formatGhs(property.priceGhs, property.transactionType)}).`;
+  const whatsappMessage = property
+    ? property.isSample
+      ? `Hello AB RESOURCES, I saw the sample listing "${property.title}" and would like to discuss verified properties matching my needs.`
+      : `Hello AB RESOURCES, I would like to request details and arrange an inspection for "${property.title}" in ${property.location} (${formatGhs(property.priceGhs, property.transactionType)}).`
+    : '';
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#061B55]/70 backdrop-blur-xs p-4 sm:p-6 overflow-y-auto"
-      role="dialog"
-      aria-modal="true"
-      aria-label={property.title}
-      onClick={onClose}
-    >
-      <div
-        className="bg-white w-full max-w-3xl max-h-[90vh] overflow-y-auto border border-slate-200 shadow-2xl"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="relative aspect-[16/9] bg-slate-100">
-          <SafeImage src={property.imageUrl} alt={property.title} />
+    <AnimatePresence>
+      {property && (
+        <motion.div
+          key="property-modal-backdrop"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.2, ease: EASE_ARCHITECTURAL }}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#061B55]/70 backdrop-blur-xs p-4 sm:p-6 overflow-y-auto"
+          role="dialog"
+          aria-modal="true"
+          aria-label={property.title}
+          onClick={onClose}
+        >
+          <motion.div
+            key={property.id}
+            initial={{ opacity: 0, scale: 0.96, y: 16 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.97, y: 10 }}
+            transition={{ duration: 0.26, ease: EASE_ARCHITECTURAL }}
+            className="bg-white w-full max-w-3xl max-h-[90vh] overflow-y-auto border border-slate-200 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="relative aspect-[16/9] bg-slate-100">
+              <SafeImage src={property.imageUrl} alt={property.title} />
           <button
             type="button"
             onClick={onClose}
@@ -145,8 +159,10 @@ export function PropertyModal({
               WhatsApp Enquiry
             </a>
           </div>
-        </div>
-      </div>
-    </div>
+            </div>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 }

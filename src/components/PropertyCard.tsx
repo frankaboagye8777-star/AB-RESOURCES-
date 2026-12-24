@@ -28,7 +28,7 @@ export function PropertyCard({
     : `Hello AB RESOURCES, I am interested in "${property.title}" located at ${property.location} (${formatGhs(property.priceGhs, property.transactionType)}). Please share more details.`;
 
   return (
-    <article className="group bg-white border border-slate-200 flex flex-col transition-shadow hover:shadow-md">
+    <article className="group bg-white border border-slate-200 flex flex-col h-full transition-[transform,box-shadow,border-color] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-1 hover:shadow-lg hover:border-[#063B9E]/30">
       <button
         type="button"
         onClick={() => onView(property)}
@@ -37,7 +37,7 @@ export function PropertyCard({
         <SafeImage
           src={property.imageUrl}
           alt={property.title}
-          className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+          className="w-full h-full object-cover transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.05]"
         />
         <div
           aria-hidden="true"

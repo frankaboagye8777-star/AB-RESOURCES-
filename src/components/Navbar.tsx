@@ -1,7 +1,9 @@
+import { AnimatePresence, motion } from 'framer-motion';
 import { Menu, X } from 'lucide-react';
 import { useState } from 'react';
 import type { PageRoute } from '../lib/types';
 import { BrandLogo } from './BrandLogo';
+import { EASE_ARCHITECTURAL, ScrollProgressBar } from './MotionPrimitives';
 
 interface NavbarProps {
   currentRoute: PageRoute;
@@ -59,8 +61,10 @@ export function Navbar({ currentRoute, onNavigate }: NavbarProps) {
               >
                 {item.label}
                 {active && (
-                  <span
+                  <motion.span
+                    layoutId="nav-gold-underline"
                     aria-hidden="true"
+                    transition={{ type: 'spring', stiffness: 420, damping: 34 }}
                     className="absolute left-0 right-0 bottom-0 h-[2px] bg-[#F5B900]"
                   />
                 )}
@@ -71,13 +75,16 @@ export function Navbar({ currentRoute, onNavigate }: NavbarProps) {
 
         {/* Zone 3: Single primary action */}
         <div className="hidden md:flex items-center shrink-0">
-          <button
+          <motion.button
             type="button"
+            whileHover={{ y: -1 }}
+            whileTap={{ scale: 0.98 }}
+            transition={{ duration: 0.16, ease: EASE_ARCHITECTURAL }}
             onClick={() => handleNav('contact')}
             className="bg-[#063B9E] text-white text-sm font-semibold px-5 py-2.5 hover:bg-[#061B55] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             Request Service
-          </button>
+          </motion.button>
         </div>
 
         {/* Mobile menu trigger */}
@@ -93,36 +100,45 @@ export function Navbar({ currentRoute, onNavigate }: NavbarProps) {
       </div>
 
       {/* Mobile slide-down drawer */}
-      {mobileOpen && (
-        <nav
-          aria-label="Mobile navigation"
-          className="md:hidden bg-white border-t border-slate-200 px-5 py-4 space-y-1 shadow-lg"
-        >
-          {[
-            { label: 'Home', route: 'home' as PageRoute },
-            { label: 'About Us', route: 'about' as PageRoute },
-            { label: 'Our Services', route: 'services' as PageRoute },
-            { label: 'Property Listings', route: 'properties' as PageRoute },
-            { label: 'Property Management', route: 'property-management' as PageRoute },
-            { label: 'Project Management', route: 'project-management' as PageRoute },
-            { label: 'Contact Us', route: 'contact' as PageRoute },
-            { label: 'Admin Portal', route: 'admin' as PageRoute },
-          ].map((item) => (
-            <button
-              key={item.route}
-              type="button"
-              onClick={() => handleNav(item.route)}
-              className={`w-full text-left px-3 py-3 text-sm font-medium transition-colors cursor-pointer ${
-                currentRoute === item.route
-                  ? 'bg-[#F5F7FA] text-[#063B9E] font-semibold'
-                  : 'text-[#061B55] hover:bg-[#F5F7FA]'
-              }`}
-            >
-              {item.label}
-            </button>
-          ))}
-        </nav>
-      )}
+      <AnimatePresence>
+        {mobileOpen && (
+          <motion.nav
+            aria-label="Mobile navigation"
+            initial={{ opacity: 0, y: -8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.2, ease: EASE_ARCHITECTURAL }}
+            className="md:hidden bg-white border-t border-slate-200 px-5 py-4 space-y-1 shadow-lg"
+          >
+            {[
+              { label: 'Home', route: 'home' as PageRoute },
+              { label: 'About Us', route: 'about' as PageRoute },
+              { label: 'Our Services', route: 'services' as PageRoute },
+              { label: 'Property Listings', route: 'properties' as PageRoute },
+              { label: 'Property Management', route: 'property-management' as PageRoute },
+              { label: 'Project Management', route: 'project-management' as PageRoute },
+              { label: 'Contact Us', route: 'contact' as PageRoute },
+              { label: 'Admin Portal', route: 'admin' as PageRoute },
+            ].map((item) => (
+              <button
+                key={item.route}
+                type="button"
+                onClick={() => handleNav(item.route)}
+                className={`w-full text-left px-3 py-3 text-sm font-medium transition-colors cursor-pointer ${
+                  currentRoute === item.route
+                    ? 'bg-[#F5F7FA] text-[#063B9E] font-semibold'
+                    : 'text-[#061B55] hover:bg-[#F5F7FA]'
+                }`}
+              >
+                {item.label}
+              </button>
+            ))}
+          </motion.nav>
+        )}
+      </AnimatePresence>
+
+      {/* Gold scroll progress hairline */}
+      <ScrollProgressBar />
     </header>
   );
 }

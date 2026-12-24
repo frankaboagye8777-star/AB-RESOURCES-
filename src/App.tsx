@@ -1,8 +1,10 @@
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import { collection, doc, getDoc, getDocs, limit, query, where } from 'firebase/firestore';
+import { AnimatePresence, MotionConfig } from 'framer-motion';
 import { useCallback, useEffect, useState } from 'react';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { Footer } from './components/Footer';
+import { PageTransition } from './components/MotionPrimitives';
 import { Navbar } from './components/Navbar';
 import { PropertyModal } from './components/PropertyModal';
 import { WhatsAppFab } from './components/WhatsAppFab';
@@ -172,87 +174,93 @@ export default function App() {
   };
 
   return (
-    <ErrorBoundary>
-      <div className="min-h-screen flex flex-col bg-white text-[#061B55]">
-        <Navbar currentRoute={route} onNavigate={navigate} />
+    <MotionConfig reducedMotion="user">
+      <ErrorBoundary>
+        <div className="min-h-screen flex flex-col bg-white text-[#061B55]">
+          <Navbar currentRoute={route} onNavigate={navigate} />
 
-        <main className="flex-1">
-          {route === 'home' && (
-            <HomePage
-              settings={settings}
-              properties={properties}
-              usingSampleListings={usingSampleListings}
-              testimonials={testimonials}
-              onNavigate={navigate}
-              onSearch={handleSearchFromHome}
-              onViewProperty={setSelectedProperty}
-              onEnquireProperty={handleEnquireProperty}
-              onQuickEnquiry={handleQuickEnquiry}
-            />
-          )}
+          <main className="flex-1 overflow-x-clip">
+            <AnimatePresence mode="wait">
+              <PageTransition routeKey={route}>
+                {route === 'home' && (
+                  <HomePage
+                    settings={settings}
+                    properties={properties}
+                    usingSampleListings={usingSampleListings}
+                    testimonials={testimonials}
+                    onNavigate={navigate}
+                    onSearch={handleSearchFromHome}
+                    onViewProperty={setSelectedProperty}
+                    onEnquireProperty={handleEnquireProperty}
+                    onQuickEnquiry={handleQuickEnquiry}
+                  />
+                )}
 
-          {route === 'about' && (
-            <AboutPage settings={settings} onNavigate={navigate} />
-          )}
+                {route === 'about' && (
+                  <AboutPage settings={settings} onNavigate={navigate} />
+                )}
 
-          {route === 'services' && (
-            <ServicesPage
-              settings={settings}
-              onNavigate={navigate}
-              onQuickEnquiry={handleQuickEnquiry}
-            />
-          )}
+                {route === 'services' && (
+                  <ServicesPage
+                    settings={settings}
+                    onNavigate={navigate}
+                    onQuickEnquiry={handleQuickEnquiry}
+                  />
+                )}
 
-          {route === 'properties' && (
-            <PropertiesPage
-              settings={settings}
-              properties={properties}
-              loading={loadingProperties}
-              usingSampleListings={usingSampleListings}
-              filter={filter}
-              onFilterChange={setFilter}
-              onViewProperty={setSelectedProperty}
-              onEnquireProperty={handleEnquireProperty}
-            />
-          )}
+                {route === 'properties' && (
+                  <PropertiesPage
+                    settings={settings}
+                    properties={properties}
+                    loading={loadingProperties}
+                    usingSampleListings={usingSampleListings}
+                    filter={filter}
+                    onFilterChange={setFilter}
+                    onViewProperty={setSelectedProperty}
+                    onEnquireProperty={handleEnquireProperty}
+                  />
+                )}
 
-          {route === 'property-management' && (
-            <PropertyManagementPage
-              settings={settings}
-              onQuickEnquiry={handleQuickEnquiry}
-            />
-          )}
+                {route === 'property-management' && (
+                  <PropertyManagementPage
+                    settings={settings}
+                    onQuickEnquiry={handleQuickEnquiry}
+                  />
+                )}
 
-          {route === 'project-management' && (
-            <ProjectManagementPage settings={settings} />
-          )}
+                {route === 'project-management' && (
+                  <ProjectManagementPage settings={settings} />
+                )}
 
-          {route === 'contact' && (
-            <ContactPage settings={settings} prefill={contactPrefill} />
-          )}
+                {route === 'contact' && (
+                  <ContactPage settings={settings} prefill={contactPrefill} />
+                )}
 
-          {route === 'admin' && (
-            <AdminDashboard
-              user={user}
-              authReady={authReady}
-              settings={settings}
-              onPropertiesUpdated={() => void loadProperties()}
-              onSettingsUpdated={setSettings}
-              onTestimonialsUpdated={() => void loadTestimonials()}
-            />
-          )}
-        </main>
+                {route === 'admin' && (
+                  <AdminDashboard
+                    user={user}
+                    authReady={authReady}
+                    settings={settings}
+                    onPropertiesUpdated={() => void loadProperties()}
+                    onSettingsUpdated={setSettings}
+                    onTestimonialsUpdated={() => void loadTestimonials()}
+                  />
+                )}
+              </PageTransition>
+            </AnimatePresence>
+          </main>
 
-        <Footer settings={settings} onNavigate={navigate} />
-        <WhatsAppFab whatsappNumber={settings.whatsappNumber} />
+          <Footer settings={settings} onNavigate={navigate} />
+          <WhatsAppFab whatsappNumber={settings.whatsappNumber} />
 
-        <PropertyModal
-          property={selectedProperty}
-          whatsappNumber={settings.whatsappNumber}
-          onClose={() => setSelectedProperty(null)}
-          onEnquire={handleEnquireProperty}
-        />
-      </div>
-    </ErrorBoundary>
+          <PropertyModal
+            property={selectedProperty}
+            whatsappNumber={settings.whatsappNumber}
+            onClose={() => setSelectedProperty(null)}
+            onEnquire={handleEnquireProperty}
+          />
+        </div>
+      </ErrorBoundary>
+    </MotionConfig>
   );
 }
