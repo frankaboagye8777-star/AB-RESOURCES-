@@ -1,0 +1,6 @@
+{
+  "name": "AB RESOURCES – Real Estate & Property Management",
+  "description": "Real estate, land acquisition, residential & commercial property sales, property management, and construction project management in Dunkwa-on-Offin, Ghana.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

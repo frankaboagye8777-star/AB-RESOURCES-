@@ -1,0 +1,284 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Global Helpers
+    // -------------------------------------------------------------------------
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidEmail(email) {
+      return email is string && email.size() >= 5 && email.size() <= 160 && email.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$');
+    }
+
+    function isValidPhone(phone) {
+      return phone is string && phone.size() >= 7 && phone.size() <= 30 && phone.matches('^[0-9+()\\-\\s]{7,30}$');
+    }
+
+    function isValidImageUrl(url) {
+      return url is string && url.size() >= 1 && url.size() <= 600 && url.matches('^(/[^/]|https://).+');
+    }
+
+    function isValidOptionalUrl(url) {
+      return url is string && url.size() <= 300 && (url == '' || url.matches('^https://.+'));
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        (
+          request.auth.token.email == 'frankaboagye8777@gmail.com' &&
+          request.auth.token.email_verified == true
+        ) ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // -------------------------------------------------------------------------
+    // Validation Blueprints
+    // -------------------------------------------------------------------------
+    function isValidAdminUser(data) {
+      return data.keys().hasAll(['email', 'displayName', 'role', 'createdAt']) &&
+        data.keys().hasOnly(['email', 'displayName', 'role', 'createdAt']) &&
+        isValidEmail(data.email) &&
+        data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 120 &&
+        data.role == 'admin' &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidProperty(data) {
+      return data.keys().hasAll([
+          'title', 'location', 'priceGhs', 'propertyType', 'transactionType',
+          'availability', 'bedrooms', 'bathrooms', 'landSize', 'description',
+          'imageUrl', 'featured', 'isSample', 'createdBy', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'title', 'location', 'priceGhs', 'propertyType', 'transactionType',
+          'availability', 'bedrooms', 'bathrooms', 'landSize', 'description',
+          'imageUrl', 'featured', 'isSample', 'createdBy', 'createdAt', 'updatedAt'
+        ]) &&
+        data.title is string && data.title.size() >= 3 && data.title.size() <= 140 &&
+        data.location is string && data.location.size() >= 2 && data.location.size() <= 120 &&
+        data.priceGhs is number && data.priceGhs >= 0 && data.priceGhs <= 1000000000 &&
+        data.propertyType in ['Land', 'Residential', 'Commercial', 'Mixed-Use'] &&
+        data.transactionType in ['Buy', 'Rent'] &&
+        data.availability in ['Available', 'Under Offer', 'Sold', 'Rented'] &&
+        data.bedrooms is number && data.bedrooms >= 0 && data.bedrooms <= 50 &&
+        data.bathrooms is number && data.bathrooms >= 0 && data.bathrooms <= 50 &&
+        data.landSize is string && data.landSize.size() <= 80 &&
+        data.description is string && data.description.size() >= 10 && data.description.size() <= 2000 &&
+        isValidImageUrl(data.imageUrl) &&
+        data.featured is bool &&
+        data.isSample is bool &&
+        isValidId(data.createdBy) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidEnquiry(data) {
+      return data.keys().hasAll([
+          'fullName', 'phone', 'email', 'subject', 'enquiryType',
+          'preferredLocation', 'budget', 'message', 'propertyRef',
+          'status', 'adminNote', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'fullName', 'phone', 'email', 'subject', 'enquiryType',
+          'preferredLocation', 'budget', 'message', 'propertyRef',
+          'status', 'adminNote', 'createdAt', 'updatedAt'
+        ]) &&
+        data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 120 &&
+        isValidPhone(data.phone) &&
+        isValidEmail(data.email) &&
+        data.subject is string && data.subject.size() >= 2 && data.subject.size() <= 160 &&
+        data.enquiryType in [
+          'Buying Land', 'Selling Land', 'Buying Property', 'Selling Property',
+          'Property Management', 'Project Management', 'General Enquiry'
+        ] &&
+        data.preferredLocation is string && data.preferredLocation.size() <= 120 &&
+        data.budget is string && data.budget.size() <= 80 &&
+        data.message is string && data.message.size() >= 10 && data.message.size() <= 3000 &&
+        data.propertyRef is string && data.propertyRef.size() <= 160 &&
+        data.status in ['New', 'In Review', 'Contacted', 'Closed'] &&
+        data.adminNote is string && data.adminNote.size() <= 1000 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidTestimonial(data) {
+      return data.keys().hasAll([
+          'clientName', 'clientRole', 'serviceUsed', 'quote',
+          'published', 'createdBy', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'clientName', 'clientRole', 'serviceUsed', 'quote',
+          'published', 'createdBy', 'createdAt'
+        ]) &&
+        data.clientName is string && data.clientName.size() >= 2 && data.clientName.size() <= 120 &&
+        data.clientRole is string && data.clientRole.size() <= 120 &&
+        data.serviceUsed is string && data.serviceUsed.size() <= 120 &&
+        data.quote is string && data.quote.size() >= 10 && data.quote.size() <= 1000 &&
+        data.published is bool &&
+        isValidId(data.createdBy) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidSiteSettings(data) {
+      return data.keys().hasAll([
+          'companyName', 'slogan', 'phone', 'whatsappNumber', 'email',
+          'location', 'heroHeadline', 'heroSubtext', 'aboutIntro',
+          'facebookUrl', 'instagramUrl', 'linkedinUrl', 'youtubeUrl',
+          'tiktokUrl', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'companyName', 'slogan', 'phone', 'whatsappNumber', 'email',
+          'location', 'heroHeadline', 'heroSubtext', 'aboutIntro',
+          'facebookUrl', 'instagramUrl', 'linkedinUrl', 'youtubeUrl',
+          'tiktokUrl', 'updatedAt'
+        ]) &&
+        data.companyName is string && data.companyName.size() >= 2 && data.companyName.size() <= 100 &&
+        data.slogan is string && data.slogan.size() >= 2 && data.slogan.size() <= 160 &&
+        isValidPhone(data.phone) &&
+        data.whatsappNumber is string && data.whatsappNumber.size() >= 7 && data.whatsappNumber.size() <= 25 && data.whatsappNumber.matches('^[0-9+]+$') &&
+        isValidEmail(data.email) &&
+        data.location is string && data.location.size() >= 2 && data.location.size() <= 160 &&
+        data.heroHeadline is string && data.heroHeadline.size() >= 5 && data.heroHeadline.size() <= 160 &&
+        data.heroSubtext is string && data.heroSubtext.size() >= 10 && data.heroSubtext.size() <= 400 &&
+        data.aboutIntro is string && data.aboutIntro.size() <= 1200 &&
+        isValidOptionalUrl(data.facebookUrl) &&
+        isValidOptionalUrl(data.instagramUrl) &&
+        isValidOptionalUrl(data.linkedinUrl) &&
+        isValidOptionalUrl(data.youtubeUrl) &&
+        isValidOptionalUrl(data.tiktokUrl) &&
+        data.updatedAt is timestamp;
+    }
+
+    // -------------------------------------------------------------------------
+    // /admins/{adminUid}
+    // -------------------------------------------------------------------------
+    match /admins/{adminUid} {
+      allow get: if isValidId(adminUid) && isSignedIn() && (request.auth.uid == adminUid || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(adminUid) && isAdmin() && isValidAdminUser(incoming()) && incoming().createdAt == request.time;
+      allow update: if isValidId(adminUid) && isValidAdminUser(incoming()) && isAdmin() &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['email', 'displayName', 'role']);
+      allow delete: if isValidId(adminUid) && isAdmin() && request.auth.uid != adminUid;
+    }
+
+    // -------------------------------------------------------------------------
+    // /properties/{propertyId}
+    // -------------------------------------------------------------------------
+    match /properties/{propertyId} {
+      allow get: if isValidId(propertyId);
+      allow list: if resource.data.availability in ['Available', 'Under Offer', 'Sold', 'Rented'];
+      allow create: if isValidId(propertyId) && isAdmin() &&
+        isValidProperty(incoming()) &&
+        incoming().createdBy == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(propertyId) &&
+        isValidProperty(incoming()) &&
+        isAdmin() &&
+        incoming().createdBy == existing().createdBy &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'location', 'priceGhs', 'propertyType', 'transactionType',
+          'availability', 'bedrooms', 'bathrooms', 'landSize', 'description',
+          'imageUrl', 'featured', 'isSample', 'updatedAt'
+        ]);
+      allow delete: if isValidId(propertyId) && isAdmin();
+    }
+
+    // -------------------------------------------------------------------------
+    // /enquiries/{enquiryId} — Strict PII Isolation
+    // -------------------------------------------------------------------------
+    match /enquiries/{enquiryId} {
+      allow get: if isValidId(enquiryId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(enquiryId) &&
+        isValidEnquiry(incoming()) &&
+        incoming().status == 'New' &&
+        incoming().adminNote == '' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(enquiryId) &&
+        isValidEnquiry(incoming()) &&
+        isAdmin() &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().fullName == existing().fullName &&
+        incoming().phone == existing().phone &&
+        incoming().email == existing().email &&
+        incoming().subject == existing().subject &&
+        incoming().enquiryType == existing().enquiryType &&
+        incoming().preferredLocation == existing().preferredLocation &&
+        incoming().budget == existing().budget &&
+        incoming().message == existing().message &&
+        incoming().propertyRef == existing().propertyRef &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'adminNote', 'updatedAt']);
+      allow delete: if isValidId(enquiryId) && isAdmin();
+    }
+
+    // -------------------------------------------------------------------------
+    // /testimonials/{testimonialId}
+    // -------------------------------------------------------------------------
+    match /testimonials/{testimonialId} {
+      allow get: if isValidId(testimonialId) && (resource.data.published == true || isAdmin());
+      allow list: if resource.data.published == true || isAdmin();
+      allow create: if isValidId(testimonialId) && isAdmin() &&
+        isValidTestimonial(incoming()) &&
+        incoming().createdBy == request.auth.uid &&
+        incoming().createdAt == request.time;
+      allow update: if isValidId(testimonialId) &&
+        isValidTestimonial(incoming()) &&
+        isAdmin() &&
+        incoming().createdBy == existing().createdBy &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'clientName', 'clientRole', 'serviceUsed', 'quote', 'published'
+        ]);
+      allow delete: if isValidId(testimonialId) && isAdmin();
+    }
+
+    // -------------------------------------------------------------------------
+    // /site_settings/{docId}
+    // -------------------------------------------------------------------------
+    match /site_settings/{docId} {
+      allow get: if isValidId(docId) && (docId == 'main' || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(docId) && docId == 'main' && isAdmin() &&
+        isValidSiteSettings(incoming()) &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(docId) && docId == 'main' &&
+        isValidSiteSettings(incoming()) &&
+        isAdmin() &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'companyName', 'slogan', 'phone', 'whatsappNumber', 'email',
+          'location', 'heroHeadline', 'heroSubtext', 'aboutIntro',
+          'facebookUrl', 'instagramUrl', 'linkedinUrl', 'youtubeUrl',
+          'tiktokUrl', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+  }
+}
